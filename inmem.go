@@ -157,12 +157,13 @@ func NewInmemSinkFromURL(u *url.URL) (MetricSink, error) {
 
 // NewInmemSink is used to construct a new in-memory sink.
 // Uses an aggregation interval and maximum retention period.
+// At least one interval is retained, even when retain is shorter than interval.
 func NewInmemSink(interval, retain time.Duration) *InmemSink {
 	rateTimeUnit := time.Second
 	i := &InmemSink{
 		interval:     interval,
 		retain:       retain,
-		maxIntervals: int(retain / interval),
+		maxIntervals: max(int(retain/interval), 1),
 		rateDenom:    float64(interval.Nanoseconds()) / float64(rateTimeUnit.Nanoseconds()),
 	}
 	i.intervals = make([]*IntervalMetrics, 0, i.maxIntervals)
