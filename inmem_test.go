@@ -116,6 +116,25 @@ func TestInmemSink(t *testing.T) {
 	}
 }
 
+func TestInmemSinkRetainShorterThanInterval(t *testing.T) {
+	for _, retain := range []time.Duration{0, 30 * time.Second} {
+		inm := NewInmemSink(time.Minute, retain)
+
+		inm.SetGauge([]string{"foo", "bar"}, 42)
+
+		// Data used to panic because no interval was retained.
+		for i := 0; i < 2; i++ {
+			data := inm.Data()
+			if len(data) != 1 {
+				t.Fatalf("retain %s: expected 1 interval, got %d", retain, len(data))
+			}
+			if got := data[0].Gauges["foo.bar"].Value; got != 42 {
+				t.Fatalf("retain %s: expected gauge value 42, got %v", retain, got)
+			}
+		}
+	}
+}
+
 func TestNewInmemSinkFromURL(t *testing.T) {
 	for _, tc := range []struct {
 		desc           string
